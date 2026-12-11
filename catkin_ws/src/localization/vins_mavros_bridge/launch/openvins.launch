@@ -3,6 +3,7 @@
        bridge, so VIO and bridge lifetimes stay independent. -->
   <arg name="input_topic" default="/ov_msckf/odomimu" />
   <arg name="config" default="$(find vins_mavros_bridge)/config/openvins.yaml" />
+  <arg name="odometry_topic" default="" />
   <arg name="publish_vision_pose" default="true" />
   <arg name="publish_mavros_odometry" default="false" />
 
@@ -10,6 +11,7 @@
         output="screen">
     <rosparam command="load" file="$(arg config)" />
     <param name="input_topic" value="$(arg input_topic)" />
+    <param if="$(eval arg('odometry_topic') != '')" name="odometry_topic" value="$(arg odometry_topic)" />
     <param name="publish_vision_pose" value="$(arg publish_vision_pose)" />
     <param name="publish_mavros_odometry" value="$(arg publish_mavros_odometry)" />
   </node>

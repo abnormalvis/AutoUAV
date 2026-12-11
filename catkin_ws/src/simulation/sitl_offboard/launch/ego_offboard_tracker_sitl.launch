@@ -10,7 +10,7 @@
   <arg name="yaw_excitation_duration" default="1.5" />
   <arg name="offboard_prestream_duration" default="1.5" />
   <arg name="sensor_timeout" default="2.0" />
-  <arg name="bootstrap_timeout" default="15.0" />
+  <arg name="bootstrap_timeout" default="5.0" />
   <arg name="max_velocity" default="0.6" />
   <arg name="max_acc" default="0.8" />
   <arg name="vio_stable_duration" default="2.0" />

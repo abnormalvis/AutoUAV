@@ -1,0 +1,10 @@
+<launch>
+  <!-- This is not a hardware launch. /use_sim_time must already be true. -->
+  <arg name="enable_simulation" default="false" />
+  <node if="$(arg enable_simulation)" pkg="mission_planner" type="waypoint_sim_node"
+        name="waypoint_sim" output="screen">
+    <param name="enable_simulation" value="true" />
+    <param name="takeoff_height" value="1.0" />
+    <rosparam param="waypoints">[[1.0, 0.0, 1.0], [1.0, 1.0, 1.0]]</rosparam>
+  </node>
+</launch>

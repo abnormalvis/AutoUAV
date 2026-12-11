@@ -2,6 +2,9 @@
 /third_party/fast-drone-250_cxr/
 /third_party/fast-drone-250-cxr/
 /third_party/REAL_DRONE_2inch/
+/third_party/CERLAB-UAV-Autonomy/
+/third_party/cxr_ego_ctrl/
+/third_party/sqrtVINS/
 
 # Stray catkin workspace (root-owned, created by a container build) around the submodule.
 /third_party/build/
@@ -40,6 +43,9 @@
 !/tmp/.gitkeep
 *.bag
 *.pcd
+
+# Local catkin overlay workspace; catkin_ws is the only tracked project workspace.
+/super_ws/
 
 # Core dumps
 core

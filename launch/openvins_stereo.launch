@@ -1,0 +1,17 @@
+<!-- Estimator only. Start MAVROS, the cameras and the bridge separately. -->
+<launch>
+  <arg name="config_path" />
+  <arg name="imu_topic" default="/mavros/imu/data_raw" />
+  <arg name="cam0_topic" default="/camera/infra1/image_rect_raw" />
+  <arg name="cam1_topic" default="/camera/infra2/image_rect_raw" />
+
+  <node name="ov_msckf" pkg="ov_msckf" type="run_subscribe_msckf"
+        output="screen" clear_params="true" required="true">
+    <param name="config_path" value="$(arg config_path)" />
+    <param name="use_stereo" value="true" />
+    <param name="max_cameras" value="2" />
+    <param name="imu0_rostopic" value="$(arg imu_topic)" />
+    <param name="cam0_rostopic" value="$(arg cam0_topic)" />
+    <param name="cam1_rostopic" value="$(arg cam1_topic)" />
+  </node>
+</launch>

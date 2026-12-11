@@ -1,7 +1,7 @@
 <launch>
   <arg name="setpoint_topic" default="/mavros/setpoint_position/local" />
   <arg name="state_topic" default="/mission/state" />
-  <arg name="takeoff_altitude" default="1.5" />
+  <arg name="takeoff_altitude" default="1" />
   <arg name="search_distance" default="11.0" />
   <arg name="offboard_mode" default="OFFBOARD" />
   <arg name="fallback_mode" default="POSCTL" />

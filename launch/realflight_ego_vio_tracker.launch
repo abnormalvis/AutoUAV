@@ -1,0 +1,78 @@
+<!-- Real-flight entry: vins_mavros_bridge + EGO-Planner + offboard_planner_tracker.
+     Starts none of MAVROS, the camera or the VIO estimator (see scripts/start_*.sh).
+     The tracker drives the whole single-trigger takeoff: wait for /offboard/go,
+     prestream, OFFBOARD, arm, climb on PX4 fused local position, hand off to EGO.
+     Usage: roslaunch launch/realflight_ego_vio_tracker.launch localization:=schurvins
+
+     NOTE: before flying, bench-verify the setpoint frame direction (see
+     src/control/offboard/src/node/offboard_veltest.cpp and the plan's
+     verification section). The tracker publishes FRAME_LOCAL_NED and, with
+     enu_to_ned:=true (default), converts its internal ENU values to NED itself. -->
+<launch>
+  <arg name="localization" default="schurvins" />
+  <arg name="bridge_launch"
+       default="$(eval {'openvins': 'openvins.launch', 'schurvins': 'schurvins.launch', 'vins_fusion': 'vins_fusion.launch'}[arg('localization')])" />
+  <arg name="input_topic"
+       default="$(eval {'openvins': '/ov_msckf/odomimu', 'schurvins': '/svo/pose_imu', 'vins_fusion': '/vins_estimator/odometry'}[arg('localization')])" />
+  <arg name="bridge_config_name"
+       default="$(eval {'openvins': 'openvins.yaml', 'schurvins': 'schurvins.yaml', 'vins_fusion': 'vins_fusion.yaml'}[arg('localization')])" />
+  <arg name="bridge_config" default="$(find vins_mavros_bridge)/config/$(arg bridge_config_name)" />
+  <arg name="odom_topic" default="/localization/odometry" />
+  <arg name="drone_id" default="0" />
+
+  <include file="$(find vins_mavros_bridge)/launch/$(arg bridge_launch)">
+    <arg name="input_topic" value="$(arg input_topic)" />
+    <arg name="config" value="$(arg bridge_config)" />
+    <arg name="odometry_topic" value="$(arg odom_topic)" />
+  </include>
+
+  <include file="$(find ego_planner)/launch/single_run_in_exp.launch">
+    <arg name="drone_id" value="$(arg drone_id)" />
+    <arg name="odom_topic" value="$(arg odom_topic)" />
+  </include>
+
+  <!-- Flight-phase parameters. -->
+  <arg name="takeoff_height" default="0.5" />
+  <arg name="takeoff_vertical_speed" default="0.25" />
+  <arg name="takeoff_tolerance" default="0.15" />
+  <arg name="bootstrap_timeout" default="5.0" />
+  <arg name="vio_stable_duration" default="2.0" />
+  <arg name="vio_init_timeout" default="30.0" />
+  <arg name="position_gain" default="0.8" />
+  <arg name="max_velocity" default="0.8" />
+
+  <!-- Localization / frame parameters. -->
+  <arg name="enu_to_ned" default="true" />
+
+  <!-- Safety interlocks. -->
+  <arg name="max_altitude" default="1.5" />
+  <arg name="max_position_error" default="3.0" />
+  <arg name="min_battery_fraction" default="0.2" />
+  <arg name="rc_center_tolerance" default="150.0" />
+  <arg name="rc_kill_channel" default="-1" />
+  <arg name="rc_kill_threshold" default="1700.0" />
+  <arg name="climb_stall_timeout" default="2.0" />
+  <arg name="min_climb_progress" default="0.05" />
+
+  <node pkg="offboard" type="offboard_planner_tracker_node"
+        name="offboard_planner_tracker" output="screen">
+    <param name="odom_topic" value="$(arg odom_topic)" />
+    <param name="takeoff_height" value="$(arg takeoff_height)" />
+    <param name="takeoff_vertical_speed" value="$(arg takeoff_vertical_speed)" />
+    <param name="takeoff_tolerance" value="$(arg takeoff_tolerance)" />
+    <param name="bootstrap_timeout" value="$(arg bootstrap_timeout)" />
+    <param name="vio_stable_duration" value="$(arg vio_stable_duration)" />
+    <param name="vio_init_timeout" value="$(arg vio_init_timeout)" />
+    <param name="position_gain" value="$(arg position_gain)" />
+    <param name="max_velocity" value="$(arg max_velocity)" />
+    <param name="enu_to_ned" value="$(arg enu_to_ned)" />
+    <param name="max_altitude" value="$(arg max_altitude)" />
+    <param name="max_position_error" value="$(arg max_position_error)" />
+    <param name="min_battery_fraction" value="$(arg min_battery_fraction)" />
+    <param name="rc_center_tolerance" value="$(arg rc_center_tolerance)" />
+    <param name="rc_kill_channel" value="$(arg rc_kill_channel)" />
+    <param name="rc_kill_threshold" value="$(arg rc_kill_threshold)" />
+    <param name="climb_stall_timeout" value="$(arg climb_stall_timeout)" />
+    <param name="min_climb_progress" value="$(arg min_climb_progress)" />
+  </node>
+</launch>

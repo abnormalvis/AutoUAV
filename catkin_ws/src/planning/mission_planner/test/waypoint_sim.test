@@ -1,0 +1,15 @@
+<launch>
+  <param name="/use_sim_time" value="true" />
+  <node pkg="mission_planner" type="waypoint_sim_node" name="waypoint_sim" output="screen">
+    <param name="enable_simulation" value="true" />
+    <param name="takeoff_height" value="0.3" />
+    <param name="arrival_tolerance" value="0.05" />
+    <param name="prestream_duration" value="0.5" />
+    <param name="arrival_duration" value="0.1" />
+    <param name="stage_timeout" value="5.0" />
+    <param name="max_setpoint_speed" value="5.0" />
+    <rosparam param="waypoints">[[0.5, 0.0, 0.3], [0.5, 0.5, 0.3]]</rosparam>
+  </node>
+  <test test-name="waypoint_sim_integration" pkg="mission_planner"
+        type="test_waypoint_sim.py" time-limit="35" />
+</launch>

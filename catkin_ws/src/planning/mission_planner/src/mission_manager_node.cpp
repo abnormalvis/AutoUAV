@@ -1,3 +1,68 @@
+/*
+ * mission_manager_node 状态机（仅 SITL 基线；不是 waypoint_sim_node）
+ *
+ * [READY] 空闲：不发送设定值、不请求模式或解锁。
+ *    |
+ *    | 调用 /mission/start，且已收到飞控状态、飞控已连接、局部位姿未超时
+ *    | 保存当前位姿为起点；设置目标为起点上方 takeoff_altitude
+ *    v
+ * [PRESTREAM] 持续发送起飞目标，为进入 OFFBOARD 预热。
+ *    |
+ *    | 已持续 prestream_duration
+ *    v
+ * [REQUEST_OFFBOARD] 继续发送起飞目标；按 mode_retry_period 请求 OFFBOARD。
+ *    |
+ *    | /mavros/state 报告模式为 offboard_mode（默认 OFFBOARD）
+ *    v
+ * [ARMING] 按 arming_retry_period 请求解锁，同时继续发送起飞目标。
+ *    |
+ *    | /mavros/state 报告 armed=true
+ *    v
+ * [TAKEOFF] 保持起飞目标：起点 x/y，高度为起点 z + takeoff_altitude。
+ *    |
+ *    | 与起飞目标的三维距离 <= arrival_tolerance
+ *    | 设置搜索目标为起点 x + search_distance、起点 y、起飞高度
+ *    v
+ * [SEARCH] 发送搜索目标，沿 MAVROS 局部坐标系 +X 方向飞行。
+ *    |
+ *    | 到目标的三维距离 <= arrival_tolerance，且相对起点水平位移
+ *    | >= search_distance - arrival_tolerance
+ *    v
+ * [SEARCH_COMPLETE] 持续发送搜索目标，等待返航命令。
+ *    |
+ *    | 调用 /mission/return；设置返航目标为起点 x/y，保持起飞高度
+ *    v
+ * [RETURN] 发送返航目标。
+ *    |
+ *    | 与返航目标的三维距离 <= arrival_tolerance
+ *    v
+ * [RETURN_COMPLETE] 持续发送返航目标；没有自动降落、上锁或重启任务。
+ *
+ * 异常转换（定时检查）：
+ *
+ *   PRESTREAM、REQUEST_OFFBOARD、ARMING、TAKEOFF、SEARCH、
+ *   SEARCH_COMPLETE、RETURN、RETURN_COMPLETE
+ *       -- 飞控状态未收到/断连，或局部位姿超过 pose_timeout --> [ABORTED]
+ *
+ *   ARMING、TAKEOFF、SEARCH、SEARCH_COMPLETE、RETURN
+ *       -- 飞控报告的模式不再是 offboard_mode --> [ABORTED]
+ *
+ * [ABORTED] 持续发送最后一个目标；飞控连接且 fallback_mode 非空时，
+ * 若尚未处于该模式，按 mode_retry_period 请求 fallback_mode（默认 POSCTL）。
+ * 本节点没有从 ABORTED 或 RETURN_COMPLETE 恢复、重置或自动降落的转换。
+ *
+ * 使用与安全说明：
+ * - /mission/start 仅在 READY 且上述条件满足时接受；/mission/return
+ *   仅在 SEARCH_COMPLETE 接受，其余情况服务返回失败。
+ * - 除 READY 外，每个状态都持续发布位置设定值，包括 ABORTED 和
+ *   RETURN_COMPLETE；不能假定 ABORTED 时发送的是当前位置或安全悬停点。
+ * - 模式/解锁请求被拒绝时会重试，无请求次数或阶段超时上限；服务请求
+ *   成功不等于状态转换，转换以 /mavros/state 为准。
+ * - 状态发布到 /mission/state（可由参数 state_topic 修改）。该节点不含
+ *   避障、自动降落或电池保护；与 px4ctrl 等其他控制器不可同时控制飞控。
+ *   定位丢失时无法保证悬停或返航；实机使用前须验证飞控故障保护及遥控接管。
+ */
+
 #include <cmath>
 #include <string>
 
